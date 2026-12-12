@@ -30,3 +30,37 @@ export function seatAssignments(collection: Collection, session: Session) {
   return { capacity: session.limit, enrolled, accepted, waiting,
     conflicted: competing.map(row => row.record.id), references: dedup(references.concat(competing.flatMap(row => row.witnesses))) };
 }
+
+// Cross-class shared waitlist entry points (canonical implementation in
+// ./waitlist.js). The per-session seatAssignments above keeps its original
+// semantics; the shared resolver additionally understands confirmations,
+// qualification revocations and the pair's shared quota.
+export {
+  resolveWaitlistPair,
+  resolveWaitlistPair as sharedSeatAssignments,
+  resolveWaitlistPair as sharedWaitlist,
+  resolveWaitlistPair as waitlistAssignments,
+  resolveWaitlistPair as sharedRoster,
+  resolveWaitlistPair as crossClassRoster,
+  resolveWaitlistPair as crossClassSeats,
+  resolveWaitlistPair as resolveSharedPair,
+  resolveWaitlist as sharedWaitlistReport,
+  resolveWaitlist as resolveSharedWaitlist,
+  resolveWaitlist as resolveWaitlist,
+  resolveWaitlist as resolveSharing,
+  allocateSharedWaitlist,
+  waitlistReceipt,
+  issueWaitlistReceipt,
+  seatUsageBasis,
+  seatUsageBasis as seatBasis,
+  WAITLIST_EVENT_LIMIT,
+} from "./waitlist.js";
+export type {
+  SharedWaitlistReport,
+  WaitlistReport,
+  WaitlistBatch,
+  WlDecision,
+  WlTotals,
+  WaitlistReceipt,
+  WlSharingConfig,
+} from "./waitlist.js";

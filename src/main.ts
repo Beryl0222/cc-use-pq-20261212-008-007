@@ -6,6 +6,7 @@ import { sourceStatus } from "./observations/archive.js";
 import { instructorWindows, learnerHistory, sourceDependencies } from "./lesson/explain.js";
 import { assess } from "./lesson/review.js";
 import { classReport, differences, instrumentReport } from "./lesson/registry.js";
+import { resolveWaitlist, resolveWaitlistPair } from "./lesson/waitlist.js";
 import { loadBytes, loadReceipt, workspace } from "./custody/read-files.js";
 import { issue, proofReport, verify } from "./custody/snapshot.js";
 import { certifyPacket, studyPacket } from "./custody/transcript.js";
@@ -20,6 +21,8 @@ const help = [
   "learner CHUNK CLASS LEARNER AT MAX STATION=FILE...",
   "credential CHUNK CLASS INSTRUCTOR LEVEL LOW HIGH MAX STATION=FILE...",
   "class CHUNK CLASS AT LIMIT STATION=FILE...",
+  "waitlist CHUNK AT GROUP STATION=FILE...",
+  "sharing CHUNK AT GROUP STATION=FILE...",
   "instrument CHUNK SCOPE FIRST LAST MAX STATION=FILE...",
   "save CHUNK SESSION AT RECEIPT STATION=FILE...",
   "verify CHUNK RECEIPT STATION=FILE...",
@@ -85,6 +88,25 @@ export async function command(params: string[]) {
     }
     return instructorWindows(await read(args.slice(6)), code(args[0]), code(args[1]), level,
       num(args[3], "start"), num(args[4], "end"), num(args[5], "limit", 1, 200));
+  }
+  if (action === "waitlist" || action === "sharing") {
+    const at = num(args[0], "review time");
+    const group = argument(args, 1);
+    const table = await read(args.slice(2));
+    if (group === "all" || group === "*") {
+      return resolveWaitlist(table, at, "all");
+    }
+    if (group.includes(":")) {
+      const [first, second, quotaRaw, deadlineRaw] = group.split(":");
+      if (!first || !second) {
+        throw new RangeError("pair must be SESSION-A:SESSION-B[:QUOTA[:DEADLINE]]");
+      }
+      const quota = quotaRaw ? num(quotaRaw, "shared quota", 1, 100_000) : undefined;
+      const deadline = deadlineRaw ? num(deadlineRaw, "confirmation deadline", 0, 1_000_000) : undefined;
+      return resolveWaitlistPair(table, first, second, at,
+        { ...(quota !== undefined ? { quota } : {}), ...(deadline !== undefined ? { deadline } : {}) });
+    }
+    return resolveWaitlist(table, at, group);
   }
   const subject = code(args[0]);
   const at = num(args[1], "time");
